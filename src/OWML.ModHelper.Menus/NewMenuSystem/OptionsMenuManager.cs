@@ -399,9 +399,16 @@ namespace OWML.ModHelper.Menus.NewMenuSystem
 
 		public IOWMLSliderElement AddSliderInput(Menu menu, string label, float lower, float upper, string tooltip, float initialValue)
 		{
-			var existingSlider = Resources.FindObjectsOfTypeAll<TabbedSubMenu>()
-				.Single(x => x.name == "GameplayMenu").transform
-				.Find("MenuGameplayBasic/Scroll View/Viewport/Content/UIElement-LookSensitivity").gameObject;
+			var graphicsMenu = Resources.FindObjectsOfTypeAll<Menu>().First(x => x.name == "GraphicsMenu");
+			var existingSlider = graphicsMenu
+				.GetComponentsInChildren<SliderElement>(true)
+				.FirstOrDefault(x => x.GetComponentInChildren<Slider>(true)?.GetComponentInChildren<Text>(true) != null)
+				?.gameObject;
+
+			if (existingSlider == null)
+			{
+				throw new System.InvalidOperationException("No native slider with a value text was found in the graphics menu.");
+			}
 
 			var newSlider = Object.Instantiate(existingSlider, GetParentForAddedElements(menu));
 			newSlider.transform.localPosition = Vector3.zero;

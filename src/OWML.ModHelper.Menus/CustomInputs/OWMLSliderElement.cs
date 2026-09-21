@@ -8,6 +8,7 @@ namespace OWML.ModHelper.Menus.CustomInputs
 	internal class OWMLSliderElement : OWMLMenuValueOption, IMoveHandler, IEventSystemHandler, IOWMLSliderElement
 	{
 		private Slider _slider;
+		private Text _valueText;
 		private Selectable _rootSelectable;
 		private int _cachedValue;
 		private bool _initOnNextFrame;
@@ -38,6 +39,7 @@ namespace OWML.ModHelper.Menus.CustomInputs
 				return;
 			}
 			_slider = this.GetRequiredComponentInChildren<Slider>();
+			_valueText = _slider.GetComponentInChildren<Text>(true);
 			_slider.minValue = 0f;
 			_slider.maxValue = 10f;
 			_slider.wholeNumbers = true;
@@ -55,7 +57,9 @@ namespace OWML.ModHelper.Menus.CustomInputs
 			var navigation = _rootSelectable.navigation;
 			_slider.navigation = navigation;
 			_initOnNextFrame = false;
-			OnValueChanged?.Invoke(GetFloatValue());
+			var value = GetFloatValue();
+			UpdateValueText(value);
+			OnValueChanged?.Invoke(value);
 		}
 
 		private void Update()
@@ -129,8 +133,18 @@ namespace OWML.ModHelper.Menus.CustomInputs
 		{
 			Locator.GetMenuAudioController().PlaySliderIncrement();
 			_value = (int)_slider.value;
-			OnValueChanged?.Invoke(GetFloatValue());
+			var value = GetFloatValue();
+			UpdateValueText(value);
+			OnValueChanged?.Invoke(value);
 			Locator.GetMenuInputModule().SelectOnNextUpdate(_rootSelectable);
+		}
+
+		private void UpdateValueText(float value)
+		{
+			if (_valueText != null)
+			{
+				_valueText.text = $"{value:0.#}";
+			}
 		}
 	}
 }
