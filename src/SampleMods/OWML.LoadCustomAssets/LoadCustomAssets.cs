@@ -68,6 +68,14 @@ namespace OWML.LoadCustomAssets
 			ModHelper.Console.WriteLine($"Selected enum = {selectedEnum}, string = {selectedString}");
 		}
 
+		public override void OnSettingButtonClicked(string key)
+		{
+			if (key == "Close Game")
+			{
+				Application.Quit();
+			}
+		}
+
 		public void TestLogging()
 		{
 			ModHelper.Console.WriteLine("Test Error", MessageType.Error);
