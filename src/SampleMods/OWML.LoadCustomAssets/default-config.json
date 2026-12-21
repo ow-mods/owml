@@ -73,6 +73,12 @@
 			"type": "number",
 			"value": 42,
 			"tooltip": "How old is the duck?"
+		},
+		"Close Game": {
+			"type": "button",
+			"title": "Close Game",
+			"buttonText": "press me to close game",
+			"tooltip":  "free robux if u press"
 		}
 	}
 }

@@ -21,7 +21,7 @@ Adds a button to the title screen, with the given name and position.
 public class MyCoolMod : ModBehaviour {
     public override void SetupTitleMenu(ITitleMenuManager titleManager) {
         // Create a button called "TEST" and places it one down from the top.
-        var testButton = titleManager.CreateTitleButton("TEXT", 1, true);
+        var testButton = titleManager.CreateTitleButton("TEST", 1, true);
         testButton.OnSubmitAction += () => ModHelper.Console.WriteLine("Button pressed!", MessageType.Info);
     }
 }
@@ -161,7 +161,7 @@ public class MyCoolMod : ModBehaviour {
         // Create a title menu button
         var button = titleManager.CreateTitleButton("TEXT");
         // Create the popup
-        var popup = ModHelper.MenuHelper.PopupMenuManager.CreateTwoChoicePopup("This is a two choice popup!", "Option A", "Option B", "Cancel");
+        var popup = ModHelper.MenuHelper.PopupMenuManager.CreateThreeChoicePopup("This is a three choice popup!", "Option A", "Option B", "Cancel");
         // Make the button open the popup
         button.OnSubmitAction += () => popup.EnableMenu(true);
 
@@ -185,7 +185,7 @@ public class MyCoolMod : ModBehaviour {
         // Create a title menu button
         var button = titleManager.CreateTitleButton("TEXT");
         // Create the popup
-        var popup = ModHelper.MenuHelper.PopupMenuManager.CreateTwoChoicePopup("This is a two choice popup!", "Option A", "Option B", "Option C", "Cancel");
+        var popup = ModHelper.MenuHelper.PopupMenuManager.CreateFourChoicePopup("This is a four choice popup!", "Option A", "Option B", "Option C", "Cancel");
         // Make the button open the popup
         button.OnSubmitAction += () => popup.EnableMenu(true);
 
