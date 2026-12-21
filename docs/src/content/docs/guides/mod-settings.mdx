@@ -48,6 +48,36 @@ You can also do other data types like numbers and strings
 }
 ```
 
+You can also add buttons. A button stores no value, it runs your code when clicked:
+
+```json title="default-config.json" ins={6-11}
+{
+    "$schema": "https://raw.githubusercontent.com/ow-mods/owml/master/schemas/config_schema.json",
+    "enabled": true,
+    "settings": {
+        "My Cool Value": 50,
+        "resetStats": {
+            "type": "button",
+            "title": "Saved stats",
+            "buttonText": "Reset",
+            "tooltip": "Clears your saved stats."
+        }
+    }
+}
+```
+
+`title` is the label next to the button and `buttonText` is the text on it. To react to a click, override `OnSettingButtonClicked`, which is given the key of the clicked button:
+
+```csharp title="MyMod.cs"
+public class MyMod : ModBehaviour {
+    public override void OnSettingButtonClicked(string key) {
+        if (key == "resetStats") {
+            ModHelper.Console.WriteLine("Stats reset!");
+        }
+    }
+}
+```
+
 ## Complex Settings
 
 Complex settings use JSON objects to allow for more customization. You can use it to add selectors:

@@ -60,7 +60,8 @@
                                 "toggle",
                                 "selector",
                                 "text",
-                                "number"
+                                "number",
+                                "button"
                             ]
                         },
                         "dlcOnly": {
@@ -160,6 +161,14 @@
                     },
                     "then": {
                         "$ref": "#/definitions/optionsSelector"
+                    }
+                },
+                {
+                    "if": {
+                        "properties": { "type": { "const": "button" } }
+                    },
+                    "then": {
+                        "$ref": "#/definitions/optionsButton"
                     }
                 }
             ]
@@ -292,6 +301,22 @@
                                 "type": "string"
                             },
                             "description": "List of options the user selects from"
+                        }
+                    }
+                }
+            ]
+        },
+        "optionsButton": {
+            "allOf": [
+                {
+                    "$ref": "#/definitions/optionsInteractiveBase"
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "buttonText": {
+                            "type": "string",
+                            "description": "Text shown on the button"
                         }
                     }
                 }
