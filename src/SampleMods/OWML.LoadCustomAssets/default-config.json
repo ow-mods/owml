@@ -73,6 +73,12 @@
 			"type": "number",
 			"value": 42,
 			"tooltip": "How old is the duck?"
+		},
+		"closeGame": {
+			"type": "button",
+			"title": "Close Game",
+			"buttonText": "Quit",
+			"tooltip": "Closes the game."
 		}
 	}
 }

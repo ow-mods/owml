@@ -60,7 +60,8 @@
                                 "toggle",
                                 "selector",
                                 "text",
-                                "number"
+                                "number",
+                                "button"
                             ]
                         },
                         "dlcOnly": {
@@ -161,6 +162,14 @@
                     "then": {
                         "$ref": "#/definitions/optionsSelector"
                     }
+                },
+                {
+                    "if": {
+                        "properties": { "type": { "const": "button" } }
+                    },
+                    "then": {
+                        "$ref": "#/definitions/optionsButton"
+                    }
                 }
             ]
         },
@@ -210,6 +219,14 @@
                     "properties": {
                         "value": {
                             "type": "boolean"
+                        },
+                        "yes": {
+                            "type": "string",
+                            "description": "Text shown for the true choice (requires no as well)"
+                        },
+                        "no": {
+                            "type": "string",
+                            "description": "Text shown for the false choice (requires yes as well)"
                         }
                     }
                 }
@@ -292,6 +309,22 @@
                                 "type": "string"
                             },
                             "description": "List of options the user selects from"
+                        }
+                    }
+                }
+            ]
+        },
+        "optionsButton": {
+            "allOf": [
+                {
+                    "$ref": "#/definitions/optionsInteractiveBase"
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "buttonText": {
+                            "type": "string",
+                            "description": "Text shown on the button"
                         }
                     }
                 }

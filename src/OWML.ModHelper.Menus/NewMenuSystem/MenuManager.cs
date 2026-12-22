@@ -23,7 +23,8 @@ namespace OWML.ModHelper.Menus.NewMenuSystem
 			SELECTOR,
 			SLIDER,
 			SEPARATOR,
-			LABEL
+			LABEL,
+			BUTTON
 		}
 
 		private readonly IModConsole _console;
@@ -422,6 +423,21 @@ namespace OWML.ModHelper.Menus.NewMenuSystem
 						numberInput.SetText(newValue.ToString());
 					};
 					break;
+				case SettingType.BUTTON:
+					var buttonText = mod.ModHelper.MenuTranslations.GetLocalizedString(settingObject["buttonText"]?.ToString() ?? name);
+					var settingButton = OptionsMenuManager.CreateButtonWithLabel(newModTab, label, buttonText, tooltip);
+					settingButton.OnSubmitAction += () =>
+					{
+						try
+						{
+							mod.OnSettingButtonClicked(name);
+						}
+						catch (Exception ex)
+						{
+							_console.WriteLine($"Exception when clicking mod option {name} for {mod.ModHelper.Manifest.UniqueName} : {ex}", MessageType.Error);
+						}
+					};
+					break;
 				default:
 					_console.WriteLine($"Couldn't generate input for unknown input type {settingType}", MessageType.Error);
 					OptionsMenuManager.CreateLabel(newModTab, $"Unknown {settingType} : {name}");
@@ -498,6 +514,10 @@ namespace OWML.ModHelper.Menus.NewMenuSystem
 			else if (settingObject != null && settingObject["type"].ToString() == "label")
 			{
 				return SettingType.LABEL;
+			}
+			else if (settingObject != null && settingObject["type"].ToString() == "button")
+			{
+				return SettingType.BUTTON;
 			}
 
 			_console.WriteLine($"Couldn't work out setting type. Type:{setting.GetType().Name} SettingObjectType:{settingObject?["type"].ToString()}", MessageType.Error);

@@ -29,6 +29,7 @@ namespace OWML.ModHelper
 
 		public virtual void SetupPauseMenu(IPauseMenuManager pauseManager) { }
 		public virtual void CleanupPauseMenu() { }
+		public virtual void OnSettingButtonClicked(string key) { }
 
 		public virtual void SetupOptionsMenu(IOptionsMenuManager optionsManager) { }
 		public virtual void CleanupOptionsMenu() { }

@@ -50,5 +50,6 @@ namespace OWML.Common
 		void CleanupOptionsMenu();
 
 		void Init(IModHelper helper);
+		void OnSettingButtonClicked(string key);
 	}
 }
