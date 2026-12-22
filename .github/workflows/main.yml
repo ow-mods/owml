@@ -18,16 +18,16 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.prop }}
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v7
       
       - name: get version
         id: version
-        uses: notiz-dev/github-action-json-property@release
+        uses: notiz-dev/github-action-json-property@7a701887f4b568b23eb7b78bb0fc49aaeb1b68d3
         with:
           path: src\OWML.Launcher\OWML.Manifest.json
           prop_path: version
       - name: set version - EnableDebugMode
-        uses: jossef/action-set-json-field@v1
+        uses: jossef/action-set-json-field@890d7642122dbb2833dddd2003659bb71a2b21fe
         with:
           file: src\SampleMods\OWML.EnableDebugMode\manifest.json
           field: version
@@ -39,7 +39,7 @@ jobs:
           field: version
           value: ${{ steps.version.outputs.prop }}       
       - name: set project version
-        uses: roryprimrose/set-vs-sdk-project-version@v1
+        uses: roryprimrose/set-vs-sdk-project-version@a3f300b86a779fcdeea2c5d586ee9415c64cc42a
         with:
           version: ${{ steps.version.outputs.prop }}
         
@@ -47,9 +47,9 @@ jobs:
         run: if (Test-Path src\OWML.Launcher\OWML.Launcher.csproj.user) { rm src\OWML.Launcher\OWML.Launcher.csproj.user }
         
       - name: setup msbuild
-        uses: microsoft/setup-msbuild@v1
+        uses: microsoft/setup-msbuild@v3
       - name: setup nuget
-        uses: NuGet/setup-nuget@v1.0.2
+        uses: NuGet/setup-nuget@95766f467edf4ebb161a2553054264cd8a7facb1
       - name: restore
         run: nuget restore OWML.sln
       - name: build
@@ -57,8 +57,9 @@ jobs:
         
       - name: pack
         run: dotnet pack -o . src\OWML.ModHelper\OWML.ModHelper.csproj -p:NuspecFile=OWML.ModHelper.nuspec -p:NuspecProperties="version=${{ steps.version.outputs.prop }};"
+        
       - name: upload nuget
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: owml-nuget
           path: OWML.*.nupkg
@@ -69,8 +70,9 @@ jobs:
           mkdir Logs
           mkdir Mods
           7z a OWML.zip *
+          
       - name: upload zip
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: owml-zip
           path: src\OWML.Launcher\bin\Debug\net48\OWML.zip
@@ -84,9 +86,14 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: owml-nuget
+      - name: NuGet login (OIDC → temp API key)
+        uses: NuGet/login@v1
+        id: login
+        with:
+          user: ${{ secrets.NUGET_USERNAME }}
       - name: publish
         run: |
-          dotnet nuget push "OWML.*.nupkg" --api-key ${{ secrets.NUGET_KEY }} --source "https://api.nuget.org/v3/index.json"
+          dotnet nuget push "OWML.*.nupkg" --api-key ${{steps.login.outputs.NUGET_API_KEY}} --source "https://api.nuget.org/v3/index.json"
           
   release:
     runs-on: ubuntu-latest
@@ -94,7 +101,7 @@ jobs:
     if: github.ref == 'refs/heads/master'
     steps:
       - name: download artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: owml-zip
       - name: create release
@@ -105,6 +112,7 @@ jobs:
         with:
           tag_name: ${{ needs.build.outputs.version }}
           release_name: ${{ needs.build.outputs.version }}
+          
       - name: upload zip to release
         id: upload-release-asset 
         uses: actions/upload-release-asset@v1
