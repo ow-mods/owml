@@ -426,7 +426,17 @@ namespace OWML.ModHelper.Menus.NewMenuSystem
 				case SettingType.BUTTON:
 					var buttonText = mod.ModHelper.MenuTranslations.GetLocalizedString(settingObject["buttonText"]?.ToString() ?? name);
 					var settingButton = OptionsMenuManager.CreateButtonWithLabel(newModTab, label, buttonText, tooltip);
-					settingButton.OnSubmitAction += () => mod.OnSettingButtonClicked(name);
+					settingButton.OnSubmitAction += () =>
+					{
+						try
+						{
+							mod.OnSettingButtonClicked(name);
+						}
+						catch (Exception ex)
+						{
+							_console.WriteLine($"Exception when clicking mod option {name} for {mod.ModHelper.Manifest.UniqueName} : {ex}", MessageType.Error);
+						}
+					};
 					break;
 				default:
 					_console.WriteLine($"Couldn't generate input for unknown input type {settingType}", MessageType.Error);

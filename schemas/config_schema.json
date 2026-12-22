@@ -219,6 +219,14 @@
                     "properties": {
                         "value": {
                             "type": "boolean"
+                        },
+                        "yes": {
+                            "type": "string",
+                            "description": "Text shown for the true choice (requires no as well)"
+                        },
+                        "no": {
+                            "type": "string",
+                            "description": "Text shown for the false choice (requires yes as well)"
                         }
                     }
                 }

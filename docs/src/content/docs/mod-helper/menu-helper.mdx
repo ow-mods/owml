@@ -9,6 +9,12 @@ sidebar:
 
 Used to create and edit menus.
 
+To use these managers, override the corresponding method in your `ModBehaviour`. `SetupTitleMenu` is called on the title screen, `SetupPauseMenu` in the Solar System and Eye of the Universe, and `SetupOptionsMenu` in all three.
+
+These methods get called again when the scene is loaded, so create your menus here rather than in `Start()`. If you need to clean anything up (such as unsubscribing from events), override `CleanupTitleMenu`, `CleanupPauseMenu`, or `CleanupOptionsMenu`.
+
+If you just want to add settings to your mod, see [Creating Mod Settings](/guides/mod-settings).
+
 ## ModHelper.MenuHelper.TitleMenuManager
 
 Utilities for modifying the title screen menu.
@@ -16,6 +22,8 @@ Utilities for modifying the title screen menu.
 ### CreateTitleButton
 
 Adds a button to the title screen, with the given name and position.
+
+If `fromTop` is true, an index of 0 will put the button at the top, otherwise it will put it at the bottom. By default, buttons are added to the bottom. Returns its `SubmitAction`.
 
 ```csharp title="MyCoolMod.cs"
 public class MyCoolMod : ModBehaviour {
@@ -48,7 +56,7 @@ Changes the position of a button that you already created.
 public class MyCoolMod : ModBehaviour {
     public override void SetupTitleMenu(ITitleMenuManager titleManager) {
         // Initially one down from the top.
-        var testButton = titleManager.CreateTitleButton("TEXT", 1, true);
+        var testButton = titleManager.CreateTitleButton("TEST", 1, true);
 
         // Now three up from the bottom.
         titleManager.SetButtonIndex(testButton, 3, false);
@@ -60,39 +68,318 @@ public class MyCoolMod : ModBehaviour {
 
 Utilities for modifying the pause menu.
 
+### MakePauseListMenu
+
+Creates a new pause menu with the given title, to which you can add buttons. Returns the `Menu`, which you can open using `MakeMenuOpenButton`.
+
+### MakeSimpleButton
+
+Adds a button to the pause menu, with the given name and position. You can also pass in a menu you created to add it there instead. Returns its `SubmitAction`.
+
+```csharp title="MyCoolMod.cs"
+public class MyCoolMod : ModBehaviour {
+    public override void SetupPauseMenu(IPauseMenuManager pauseManager) {
+        var button = pauseManager.MakeSimpleButton("TEST", 1, true);
+        button.OnSubmitAction += () => ModHelper.Console.WriteLine("Button pressed!");
+    }
+}
+```
+
+### MakeMenuOpenButton
+
+Same as `MakeSimpleButton`, but the button opens the given menu when pressed.
+
+```csharp title="MyCoolMod.cs"
+public class MyCoolMod : ModBehaviour {
+    public override void SetupPauseMenu(IPauseMenuManager pauseManager) {
+        var listMenu = pauseManager.MakePauseListMenu("MY MOD");
+        pauseManager.MakeMenuOpenButton("MY MOD", listMenu, 1, true);
+
+        var button = pauseManager.MakeSimpleButton("TEST", 0, true, listMenu);
+        button.OnSubmitAction += () => ModHelper.Console.WriteLine("Button pressed!");
+    }
+}
+```
+
+### SetButtonText
+
+Changes the text of a button that you already created.
+
+### SetButtonIndex
+
+Changes the position of a button that you already created. Just like on the title screen, the index starts at 0 from the top or bottom, depending on `fromTop`.
+
+### PauseMenuOpened and PauseMenuClosed
+
+Events that get called when the player pauses or unpauses the game. Make sure you unsubscribe from these in `CleanupPauseMenu`, otherwise your methods will get called multiple times after restarting a loop.
+
+```csharp title="MyCoolMod.cs"
+public class MyCoolMod : ModBehaviour {
+    public override void SetupPauseMenu(IPauseMenuManager pauseManager) {
+        pauseManager.PauseMenuOpened += OnPauseOpened;
+        pauseManager.PauseMenuClosed += OnPauseClosed;
+    }
+
+    public override void CleanupPauseMenu() {
+        ModHelper.MenuHelper.PauseMenuManager.PauseMenuOpened -= OnPauseOpened;
+        ModHelper.MenuHelper.PauseMenuManager.PauseMenuClosed -= OnPauseClosed;
+    }
+
+    private void OnPauseOpened() => ModHelper.Console.WriteLine("Paused!");
+    private void OnPauseClosed() => ModHelper.Console.WriteLine("Unpaused!");
+}
+```
+
 ## ModHelper.MenuHelper.OptionsMenuManager
 
 Utilities for modifying the options menu, both in the title screen and in-game.
 
+`MenuSide` can be found in `OWML.Common`.
+
+Note that inputs created this way won't automatically save values to your mod's config. You'll need to do that yourself using their events. Some inputs will also call `OnValueChanged` when they are first created.
+
 ### CreateStandardTab
+
+Creates a new tab in the options menu (like the Audio tab). Returns the menu and its tab button.
+
+```csharp title="MyCoolMod.cs"
+public class MyCoolMod : ModBehaviour {
+    public override void SetupOptionsMenu(IOptionsMenuManager optionsManager) {
+        var (menu, tabButton) = optionsManager.CreateStandardTab("MY MOD");
+        optionsManager.CreateLabel(menu, "Hello!");
+    }
+}
+```
 
 ### CreateTabWithSubTabs
 
+Creates a tab that can contain other tabs (like the Input tab). Returns the `TabbedSubMenu` and its tab button, you can add tabs to it using `AddSubTab`.
+
+```csharp title="MyCoolMod.cs"
+public class MyCoolMod : ModBehaviour {
+    public override void SetupOptionsMenu(IOptionsMenuManager optionsManager) {
+        var (menu, tabButton) = optionsManager.CreateTabWithSubTabs("MY MOD");
+        optionsManager.AddSubTab(menu, "GENERAL");
+    }
+}
+```
+
 ### AddSubTab
+
+Adds a tab to a menu you made using `CreateTabWithSubTabs`. Returns the menu and its tab button.
+
+```csharp title="MyCoolMod.cs"
+public class MyCoolMod : ModBehaviour {
+    public override void SetupOptionsMenu(IOptionsMenuManager optionsManager) {
+        var (menu, tabButton) = optionsManager.CreateTabWithSubTabs("MY MOD");
+        var (general, generalButton) = optionsManager.AddSubTab(menu, "GENERAL");
+        var (advanced, advancedButton) = optionsManager.AddSubTab(menu, "ADVANCED");
+        optionsManager.CreateLabel(general, "General settings");
+    }
+}
+```
 
 ### RemoveTab
 
+Removes a tab and its corresponding button. This does not work with sub-tabs.
+
+```csharp title="MyCoolMod.cs"
+public class MyCoolMod : ModBehaviour {
+    public override void SetupOptionsMenu(IOptionsMenuManager optionsManager) {
+        var (menu, tabButton) = optionsManager.CreateStandardTab("MY MOD");
+        var (otherMenu, otherButton) = optionsManager.CreateStandardTab("EXTRAS");
+        optionsManager.CreateLabel(otherMenu, "Extra settings");
+        // Remove the Extras tab when the player presses this button.
+        var button = optionsManager.CreateButton(menu, "Remove Extras", "", MenuSide.CENTER);
+        button.OnSubmitAction += () => optionsManager.RemoveTab(otherMenu);
+    }
+}
+```
+
 ### OpenOptionsAtTab
+
+Opens the options menu on the given tab. Pass in the button returned when you created the main tab.
+
+```csharp title="MyCoolMod.cs"
+public class MyCoolMod : ModBehaviour {
+    public override void SetupOptionsMenu(IOptionsMenuManager optionsManager) {
+        var (menu, tabButton) = optionsManager.CreateStandardTab("MY MOD");
+        var (otherMenu, otherButton) = optionsManager.CreateStandardTab("EXTRAS");
+        optionsManager.CreateLabel(otherMenu, "Extra settings");
+        var button = optionsManager.CreateButton(menu, "Open Extras", "", MenuSide.CENTER);
+        button.OnSubmitAction += () => optionsManager.OpenOptionsAtTab(otherButton);
+    }
+}
+```
 
 ### AddCheckboxInput
 
+Adds a checkbox to the given menu, with the given initial value. Returns an `IOWMLToggleElement`.
+
+```csharp title="MyCoolMod.cs"
+public class MyCoolMod : ModBehaviour {
+    public override void SetupOptionsMenu(IOptionsMenuManager optionsManager) {
+        var (menu, tabButton) = optionsManager.CreateStandardTab("MY MOD");
+        var checkbox = optionsManager.AddCheckboxInput(menu, "Test Checkbox", "This is a tooltip.", false);
+        checkbox.OnValueChanged += value => ModHelper.Console.WriteLine($"Checked: {value}");
+    }
+}
+```
+
 ### AddToggleInput
+
+Adds a toggle to the given menu, which allows the player to select between two named options rather than a checkbox. The first option corresponds to true, and the second to false. Returns an `IOWMLTwoButtonToggleElement`.
+
+```csharp title="MyCoolMod.cs"
+public class MyCoolMod : ModBehaviour {
+    public override void SetupOptionsMenu(IOptionsMenuManager optionsManager) {
+        var (menu, tabButton) = optionsManager.CreateStandardTab("MY MOD");
+        var toggle = optionsManager.AddToggleInput(menu, "Test Toggle", "On", "Off", "This is a tooltip.", true);
+        toggle.OnValueChanged += value => ModHelper.Console.WriteLine($"Enabled: {value}");
+    }
+}
+```
 
 ### AddSelectorInput
 
+Adds a selector to the given menu, with a list of things the player can choose from. The initial value is the index of the option you want selected (0 being the first one). You can also choose whether going past either end of the list loops around. Returns an `IOWMLOptionsSelectorElement`.
+
+```csharp title="MyCoolMod.cs"
+public class MyCoolMod : ModBehaviour {
+    public override void SetupOptionsMenu(IOptionsMenuManager optionsManager) {
+        var (menu, tabButton) = optionsManager.CreateStandardTab("MY MOD");
+        var selector = optionsManager.AddSelectorInput(menu, "Test Selector", new[] { "A", "B", "C" }, "This is a tooltip.", true, 0);
+        selector.OnValueChanged += (index, selection) => ModHelper.Console.WriteLine(selection);
+    }
+}
+```
+
 ### AddSliderInput
+
+Adds a slider to the given menu, with the given minimum, maximum, and initial value. Returns an `IOWMLSliderElement`.
+
+The slider splits the range into 11 positions and 10 equal steps. For example, a slider from 0 to 100 will go up or down by 10 at a time:
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 56" width="100%" role="img" aria-label="Slider with 10-unit steps from 0 to 100">
+    <line x1="26" y1="17" x2="574" y2="17" stroke="currentColor" stroke-opacity="0.45" stroke-width="2" />
+    <circle cx="26" cy="17" r="4.5" fill="#16a34a" />
+    <circle cx="80.8" cy="17" r="4.5" fill="#16a34a" />
+    <circle cx="135.6" cy="17" r="4.5" fill="#16a34a" />
+    <circle cx="190.4" cy="17" r="4.5" fill="#16a34a" />
+    <circle cx="245.2" cy="17" r="4.5" fill="#16a34a" />
+    <circle cx="300" cy="17" r="4.5" fill="#16a34a" />
+    <circle cx="354.8" cy="17" r="4.5" fill="#16a34a" />
+    <circle cx="409.6" cy="17" r="4.5" fill="#16a34a" />
+    <circle cx="464.4" cy="17" r="4.5" fill="#16a34a" />
+    <circle cx="519.2" cy="17" r="4.5" fill="#16a34a" />
+    <circle cx="574" cy="17" r="4.5" fill="#16a34a" />
+    <text x="26" y="40" font-size="15" text-anchor="middle" fill="currentColor">0</text>
+    <text x="80.8" y="40" font-size="15" text-anchor="middle" fill="currentColor">10</text>
+    <text x="135.6" y="40" font-size="15" text-anchor="middle" fill="currentColor">20</text>
+    <text x="190.4" y="40" font-size="15" text-anchor="middle" fill="currentColor">30</text>
+    <text x="245.2" y="40" font-size="15" text-anchor="middle" fill="currentColor">40</text>
+    <text x="300" y="40" font-size="15" text-anchor="middle" fill="currentColor">50</text>
+    <text x="354.8" y="40" font-size="15" text-anchor="middle" fill="currentColor">60</text>
+    <text x="409.6" y="40" font-size="15" text-anchor="middle" fill="currentColor">70</text>
+    <text x="464.4" y="40" font-size="15" text-anchor="middle" fill="currentColor">80</text>
+    <text x="519.2" y="40" font-size="15" text-anchor="middle" fill="currentColor">90</text>
+    <text x="574" y="40" font-size="15" text-anchor="middle" fill="currentColor">100</text>
+</svg>
+
+You can work out the step size using `(max - min) / 10`. If the initial value falls between two steps, it gets rounded to the nearest one.
+
+```csharp title="MyCoolMod.cs"
+public class MyCoolMod : ModBehaviour {
+    public override void SetupOptionsMenu(IOptionsMenuManager optionsManager) {
+        var (menu, tabButton) = optionsManager.CreateStandardTab("MY MOD");
+        var slider = optionsManager.AddSliderInput(menu, "Test Slider", 0, 100, "This is a tooltip.", 50);
+        slider.OnValueChanged += value => ModHelper.Console.WriteLine($"Value: {value}");
+    }
+}
+```
 
 ### AddSeparator
 
+Adds a separator to the given menu. Pass in true if you want it to have dots, or false if you just want some space between things. Returns its `GameObject`.
+
+```csharp title="MyCoolMod.cs"
+public class MyCoolMod : ModBehaviour {
+    public override void SetupOptionsMenu(IOptionsMenuManager optionsManager) {
+        var (menu, tabButton) = optionsManager.CreateStandardTab("MY MOD");
+        optionsManager.AddSeparator(menu, true);
+    }
+}
+```
+
 ### CreateButton
+
+Adds a button to the given menu, which can be put on the left, center, or right using `MenuSide`. Returns its `SubmitAction`.
+
+```csharp title="MyCoolMod.cs"
+public class MyCoolMod : ModBehaviour {
+    public override void SetupOptionsMenu(IOptionsMenuManager optionsManager) {
+        var (menu, tabButton) = optionsManager.CreateStandardTab("MY MOD");
+        var button = optionsManager.CreateButton(menu, "TEST", "This is a tooltip.", MenuSide.CENTER);
+        button.OnSubmitAction += () => ModHelper.Console.WriteLine("Button pressed!");
+    }
+}
+```
 
 ### CreateButtonWithLabel
 
+Same as `CreateButton`, but with a label next to the button. Returns its `SubmitAction`.
+
+```csharp title="MyCoolMod.cs"
+public class MyCoolMod : ModBehaviour {
+    public override void SetupOptionsMenu(IOptionsMenuManager optionsManager) {
+        var (menu, tabButton) = optionsManager.CreateStandardTab("MY MOD");
+        var button = optionsManager.CreateButtonWithLabel(menu, "Test Action", "TEST", "This is a tooltip.");
+        button.OnSubmitAction += () => ModHelper.Console.WriteLine("Button pressed!");
+    }
+}
+```
+
 ### AddTextEntryInput
+
+Adds a button to the given menu, which opens a popup that lets the player type in a value. The given initial value will be on the button and will be used as the placeholder in the popup.
+
+You can pass in true as the last argument if you only want to allow numbers (you'll still need to check that the entered value is a valid number). Returns an `IOWMLTextEntryElement`.
+
+```csharp title="MyCoolMod.cs"
+public class MyCoolMod : ModBehaviour {
+    public override void SetupOptionsMenu(IOptionsMenuManager optionsManager) {
+        var (menu, tabButton) = optionsManager.CreateStandardTab("MY MOD");
+        var input = optionsManager.AddTextEntryInput(menu, "Test Input", "Test", "This is a tooltip.", false);
+        input.OnConfirmEntry += () => {
+            var text = input.GetInputText();
+            input.SetText(text);
+            ModHelper.Console.WriteLine(text);
+        };
+    }
+}
+```
+
+`SetText` changes the text on the button. If you want to change the value as well, use `SetCurrentValue`, which also calls `OnConfirmEntry`.
 
 ### CreateLabel
 
+Adds a label to the given menu, with the given text. By default it will be centered, but you can change where it goes with `MenuSide`.
+
+```csharp title="MyCoolMod.cs"
+public class MyCoolMod : ModBehaviour {
+    public override void SetupOptionsMenu(IOptionsMenuManager optionsManager) {
+        var (menu, tabButton) = optionsManager.CreateStandardTab("MY MOD");
+        optionsManager.CreateLabel(menu, "Centered Text");
+        optionsManager.CreateLabel(menu, "Left Text", MenuSide.LEFT);
+    }
+}
+```
+
 ### CreateRebinding
+
+Adds a rebinding input to the given menu, for a rebind that you already registered. Returns a `KeyRebindingElement`.
+
+Rebinds are added to your mod's settings automatically, this is just for if you want to add them to your own tab. See [Rebinding Helper](/mod-helper/rebindinghelper#rebindables) for an example.
 
 ## ModHelper.MenuHelper.PopupMenuManager
 
@@ -153,7 +440,7 @@ public class MyCoolMod : ModBehaviour {
 
 ### CreateThreeChoicePopup
 
-Creates a popup with text, two confirm buttons, and a cancel button.
+Creates a popup with text, two confirm buttons, and a cancel button. Returns an `IOWMLThreeChoicePopupMenu`.
 
 ```csharp title="MyCoolMod.cs"
 public class MyCoolMod : ModBehaviour {
@@ -177,7 +464,7 @@ public class MyCoolMod : ModBehaviour {
 
 ### CreateFourChoicePopup
 
-Creates a popup with text, three confirm buttons, and a cancel button.
+Creates a popup with text, three confirm buttons, and a cancel button. Returns an `IOWMLFourChoicePopupMenu`.
 
 ```csharp title="MyCoolMod.cs"
 public class MyCoolMod : ModBehaviour {
@@ -218,7 +505,33 @@ public class MyCoolMod : ModBehaviour {
         button.OnSubmitAction += () => popup.EnableMenu(true);
 
         // Called when the player clicks the confirm button
-        PopupInput.OnPopupConfirm += () => ModHelper.Console.WriteLine($"Your name is {PopupInput.GetInputText()}!");
+        popup.OnPopupConfirm += () => ModHelper.Console.WriteLine($"Your name is {popup.GetInputText()}!");
     }
 }
 ```
+
+Returns an `IOWMLPopupInputMenu`. You can get what the player has typed using `GetInputText()`, or get the input field itself using `GetInputField()`.
+
+You can also change the placeholder with `SetInputFieldPlaceholderText()`, change the popup's text and buttons with `SetText()`, and change whether it closes when the player confirms with `CloseMenuOnOk()`. The popup is set up again every time it opens, so do this in `OnActivateMenu`.
+
+If you only want the player to be able to type certain things in the input field, you can use `OnValidateChar`. For example, to only allow digits:
+
+```csharp
+popup.OnValidateChar += (input, charIndex, addedChar) => char.IsDigit(addedChar);
+```
+
+All popups have `OnActivateMenu` and `OnDeactivateMenu` events, which you can use to check when they open and close. On three and four choice popups, you can also change their text with `SetText()` and return false from `OnPopupValidate` if you don't want the player to be able to confirm.
+
+## ModHelper.MenuHelper.ForceModOptionsOpen
+
+The tab for your mod's settings is normally removed when the player leaves it. If you want to open a popup from this tab, call `ForceModOptionsOpen(true)` before opening it so the tab is still there when the popup closes. Make sure to call `ForceModOptionsOpen(false)` when the popup closes, even if the player cancels it.
+
+```csharp
+button.OnSubmitAction += () => {
+    ModHelper.MenuHelper.ForceModOptionsOpen(true);
+    popup.EnableMenu(true);
+};
+popup.OnDeactivateMenu += () => ModHelper.MenuHelper.ForceModOptionsOpen(false);
+```
+
+Make sure you set this back to false once you're done with it (including when leaving the scene), as it affects the whole menu system.

@@ -21,7 +21,7 @@ First things first, you're going to need to define your settings, open up `defau
 }
 ```
 
-The settings object is comprised of key-value pairs where the key is the ID of the setting and the value is the default value of that setting.  
+The settings object is comprised of key-value pairs where the key is the ID of the setting and the value is the default value of that setting. The `enabled` property determines whether the mod is enabled by default.
 
 For example, if I wanted a check box called "Party Mode", I would do:
 
@@ -48,39 +48,13 @@ You can also do other data types like numbers and strings
 }
 ```
 
-You can also add buttons. A button stores no value, it runs your code when clicked:
-
-```json title="default-config.json" ins={6-11}
-{
-    "$schema": "https://raw.githubusercontent.com/ow-mods/owml/master/schemas/config_schema.json",
-    "enabled": true,
-    "settings": {
-        "My Cool Value": 50,
-        "resetStats": {
-            "type": "button",
-            "title": "Saved stats",
-            "buttonText": "Reset",
-            "tooltip": "Clears your saved stats."
-        }
-    }
-}
-```
-
-`title` is the label next to the button and `buttonText` is the text on it. To react to a click, override `OnSettingButtonClicked`, which is given the key of the clicked button:
-
-```csharp title="MyMod.cs"
-public class MyMod : ModBehaviour {
-    public override void OnSettingButtonClicked(string key) {
-        if (key == "resetStats") {
-            ModHelper.Console.WriteLine("Stats reset!");
-        }
-    }
-}
-```
-
 ## Complex Settings
 
-Complex settings use JSON objects to allow for more customization. You can use it to add selectors:
+Complex settings use JSON objects to allow for more customization. The `type` property determines which input to display, and `value` is its default value for settings that store a value.
+
+### Selector
+
+Selectors let the player choose between several options:
 
 ```json title="default-config.json" ins={5-14}
 {
@@ -100,7 +74,11 @@ Complex settings use JSON objects to allow for more customization. You can use i
 }
 ```
 
-And sliders as well:
+The `value` should match one of the strings in `options`. The selector loops back around when going past either end of the options.
+
+### Slider
+
+Sliders let the player choose a number within a range:
 
 ```json title="default-config.json" ins={5-10}
 {
@@ -117,6 +95,108 @@ And sliders as well:
 }
 ```
 
+The `min` and `max` properties determine the range of the slider. The range is split into 11 positions and 10 equal steps, so in the example above, the value goes up or down by 100 at a time:
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 56" width="100%" role="img" aria-label="Slider with 100-unit steps from 0 to 1000">
+    <line x1="26" y1="17" x2="574" y2="17" stroke="currentColor" stroke-opacity="0.45" stroke-width="2" />
+    <circle cx="26" cy="17" r="4.5" fill="#16a34a" />
+    <circle cx="80.8" cy="17" r="4.5" fill="#16a34a" />
+    <circle cx="135.6" cy="17" r="4.5" fill="#16a34a" />
+    <circle cx="190.4" cy="17" r="4.5" fill="#16a34a" />
+    <circle cx="245.2" cy="17" r="4.5" fill="#16a34a" />
+    <circle cx="300" cy="17" r="4.5" fill="#16a34a" />
+    <circle cx="354.8" cy="17" r="4.5" fill="#16a34a" />
+    <circle cx="409.6" cy="17" r="4.5" fill="#16a34a" />
+    <circle cx="464.4" cy="17" r="4.5" fill="#16a34a" />
+    <circle cx="519.2" cy="17" r="4.5" fill="#16a34a" />
+    <circle cx="574" cy="17" r="4.5" fill="#16a34a" />
+    <text x="26" y="40" font-size="15" text-anchor="middle" fill="currentColor">0</text>
+    <text x="80.8" y="40" font-size="15" text-anchor="middle" fill="currentColor">100</text>
+    <text x="135.6" y="40" font-size="15" text-anchor="middle" fill="currentColor">200</text>
+    <text x="190.4" y="40" font-size="15" text-anchor="middle" fill="currentColor">300</text>
+    <text x="245.2" y="40" font-size="15" text-anchor="middle" fill="currentColor">400</text>
+    <text x="300" y="40" font-size="15" text-anchor="middle" fill="currentColor">500</text>
+    <text x="354.8" y="40" font-size="15" text-anchor="middle" fill="currentColor">600</text>
+    <text x="409.6" y="40" font-size="15" text-anchor="middle" fill="currentColor">700</text>
+    <text x="464.4" y="40" font-size="15" text-anchor="middle" fill="currentColor">800</text>
+    <text x="519.2" y="40" font-size="15" text-anchor="middle" fill="currentColor">900</text>
+    <text x="574" y="40" font-size="15" text-anchor="middle" fill="currentColor">1000</text>
+</svg>
+
+You can work out the step size using `(max - min) / 10`. If the initial value falls between two steps, it gets rounded to the nearest one when the slider is opened and saved to the config. In this example, the default value of 1 becomes 0.
+
+### Toggle
+
+Toggles let the player change a boolean value. By default, they are shown as a checkbox:
+
+```json title="default-config.json" ins={5-8}
+{
+    "$schema": "https://raw.githubusercontent.com/ow-mods/owml/master/schemas/config_schema.json",
+    "enabled": true,
+    "settings": {
+        "Party Mode": {
+            "type": "toggle",
+            "value": true
+        }
+    }
+}
+```
+
+If you want a toggle with two named choices instead of a checkbox, you can add the `yes` and `no` properties:
+
+```json title="default-config.json" ins={8-9}
+{
+    "$schema": "https://raw.githubusercontent.com/ow-mods/owml/master/schemas/config_schema.json",
+    "enabled": true,
+    "settings": {
+        "Party Mode": {
+            "type": "toggle",
+            "value": true,
+            "yes": "Party!",
+            "no": "No Party :("
+        }
+    }
+}
+```
+
+The value is still a boolean, with `yes` displayed for true and `no` displayed for false. Both properties need to be defined, otherwise a checkbox will be used.
+
+### Number
+
+Number settings allow the player to enter a numeric value:
+
+```json title="default-config.json" ins={5-8}
+{
+    "$schema": "https://raw.githubusercontent.com/ow-mods/owml/master/schemas/config_schema.json",
+    "enabled": true,
+    "settings": {
+        "Number Of Ducks": {
+            "type": "number",
+            "value": 5
+        }
+    }
+}
+```
+
+### Text
+
+Text settings allow the player to enter a string:
+
+```json title="default-config.json" ins={5-8}
+{
+    "$schema": "https://raw.githubusercontent.com/ow-mods/owml/master/schemas/config_schema.json",
+    "enabled": true,
+    "settings": {
+        "Favorite Food": {
+            "type": "text",
+            "value": "Marshmallows"
+        }
+    }
+}
+```
+
+### Separator
+
 You can also separate your options with separators:
 
 ```json title="default-config.json" ins={6-8}
@@ -132,6 +212,121 @@ You can also separate your options with separators:
     }
 }
 ```
+
+The `dots` property controls whether the separator has a dotted line. It defaults to true, but you can set it to false if you just want some empty space between your options. Separators don't need a `value` property.
+
+```json title="default-config.json" ins={8}
+{
+    "$schema": "https://raw.githubusercontent.com/ow-mods/owml/master/schemas/config_schema.json",
+    "enabled": true,
+    "settings": {
+        "My Cool Value": 50,
+        "My Separator": {
+            "type": "separator",
+            "dots": false
+        },
+        "My Other Cool Value": "Burger"
+    }
+}
+```
+
+### Label
+
+You can also add labels to give your options headings or display text that the player can't edit:
+
+```json title="default-config.json" ins={5-9}
+{
+    "$schema": "https://raw.githubusercontent.com/ow-mods/owml/master/schemas/config_schema.json",
+    "enabled": true,
+    "settings": {
+        "Party Settings Label": {
+            "type": "label",
+            "title": "Party Settings",
+            "side": "left"
+        },
+        "Party Mode": true,
+        "Number Of Ducks": 5
+    }
+}
+```
+
+The `title` is optional and defaults to the setting's name. You can set `side` to `"left"`, `"center"`, or `"right"` to change the alignment of the label (it defaults to `"center"`). Labels don't need a `value` property.
+
+### Button
+
+Buttons allow the player to run some of your code when clicked, rather than changing a setting's value:
+
+```json title="default-config.json" ins={6-11}
+{
+    "$schema": "https://raw.githubusercontent.com/ow-mods/owml/master/schemas/config_schema.json",
+    "enabled": true,
+    "settings": {
+        "My Cool Value": 50,
+        "resetStats": {
+            "type": "button",
+            "title": "Saved stats",
+            "buttonText": "Reset",
+            "tooltip": "Clears your saved stats."
+        }
+    }
+}
+```
+
+The `title` is what appears next to the button, and `buttonText` is what appears on the button itself. Both default to the setting's name if not specified. You don't need a `value` property for buttons.
+
+To do something when the button is pressed, override `OnSettingButtonClicked` in your `ModBehaviour`. This is passed the key of the button that was clicked, not its title or button text:
+
+```csharp title="MyMod.cs"
+public class MyMod : ModBehaviour {
+    public override void OnSettingButtonClicked(string key) {
+        if (key == "resetStats") {
+            // Reset your saved stats here.
+            ModHelper.Console.WriteLine("Stats reset!");
+        }
+    }
+}
+```
+
+### Titles and Tooltips
+
+By default, the setting's name is used as its title in the options menu. All interactive complex settings support the optional `title` and `tooltip` properties, which let you change the displayed name and add a description that appears when the player hovers over the input.
+
+```json title="default-config.json" ins={8-9}
+{
+    "$schema": "https://raw.githubusercontent.com/ow-mods/owml/master/schemas/config_schema.json",
+    "enabled": true,
+    "settings": {
+        "partyMode": {
+            "type": "toggle",
+            "value": true,
+            "title": "Party Mode",
+            "tooltip": "Enables party mode!"
+        }
+    }
+}
+```
+
+You would still get this setting's value using `"partyMode"`, not its title. Labels also support `title`, but don't show a tooltip.
+
+### DLC Only Settings
+
+If you have settings that only apply to Echoes of the Eye, you can add the optional `dlcOnly` property to any complex setting, including labels and separators.
+
+```json title="default-config.json" ins={8}
+{
+    "$schema": "https://raw.githubusercontent.com/ow-mods/owml/master/schemas/config_schema.json",
+    "enabled": true,
+    "settings": {
+        "DLC Party Mode": {
+            "type": "toggle",
+            "value": true,
+            "dlcOnly": true
+        }
+    }
+}
+```
+
+When `dlcOnly` is true, the setting won't be shown to players who don't own the DLC. It defaults to false. This only affects the options menu, so you should still check for the DLC if your mod uses DLC-specific content.
 
 <Aside type="tip" title="Config Schema">
 For a full list of the types of inputs, check [our schema](https://raw.githubusercontent.com/ow-mods/owml/master/schemas/config_schema.json).
@@ -196,6 +391,8 @@ In the `translations` folder you can put json files with the name of the languag
     }
 }
 ```
+
+Use the translation keys as the `title` and `tooltip` in your config. If no title is specified, OWML uses the setting ID as the translation key for its name. Selector option strings can also be translated, but the original option string is saved as the setting's value. For buttons, you can also use a translation key as the `buttonText`.
 
 If your mod already uses New Horizons and supports translations, these values are added directly into the same translation files that NH uses.
 
