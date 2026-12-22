@@ -23,9 +23,9 @@ namespace OWML.ModHelper.Menus.CustomInputs
 
 		public virtual void Initialize(float startingValue, float lower, float upper)
 		{
-			Initialize(Mathf.RoundToInt(Map(startingValue, lower, upper, 0f, 10f)));
 			_lower = lower;
 			_upper = upper;
+			Initialize(Mathf.RoundToInt(Map(startingValue, lower, upper, 0f, 10f)));
 		}
 
 		public override void Initialize(int startingValue)
@@ -55,6 +55,7 @@ namespace OWML.ModHelper.Menus.CustomInputs
 			var navigation = _rootSelectable.navigation;
 			_slider.navigation = navigation;
 			_initOnNextFrame = false;
+			UpdateValueText();
 			OnValueChanged?.Invoke(GetFloatValue());
 		}
 
@@ -125,10 +126,19 @@ namespace OWML.ModHelper.Menus.CustomInputs
 			_slider.OnMove(eventData);
 		}
 
+		private void UpdateValueText()
+		{
+			if (_secondaryTextField != null)
+			{
+				_secondaryTextField.text = GetFloatValue().ToString();
+			}
+		}
+
 		private void OnSliderValueChanged()
 		{
 			Locator.GetMenuAudioController().PlaySliderIncrement();
 			_value = (int)_slider.value;
+			UpdateValueText();
 			OnValueChanged?.Invoke(GetFloatValue());
 			Locator.GetMenuInputModule().SelectOnNextUpdate(_rootSelectable);
 		}

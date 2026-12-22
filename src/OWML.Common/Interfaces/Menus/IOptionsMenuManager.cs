@@ -72,8 +72,12 @@ namespace OWML.Common
 		/// <param name="lower">The lower value of the slider.</param>
 		/// <param name="upper">The upper value of the slider.</param>
 		/// <param name="tooltip">The description of the input.</param>
-		/// <param name="initialValue">The starting value of the sider.</param>
+		/// <param name="initialValue">The starting value of the slider.</param>
 		public IOWMLSliderElement AddSliderInput(Menu menu, string label, float lower, float upper, string tooltip, float initialValue);
+
+		/// <inheritdoc cref="AddSliderInput(Menu, string, float, float, string, float)"/>
+		/// <param name="showValue">Whether to show the value of the slider when selected.</param>
+		public IOWMLSliderElement AddSliderInput(Menu menu, string label, float lower, float upper, string tooltip, float initialValue, bool showValue);
 
 		/// <summary>
 		/// Adds a visual seperator.

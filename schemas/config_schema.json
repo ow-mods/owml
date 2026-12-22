@@ -284,6 +284,11 @@
                         "max": {
                             "type": "number",
                             "description": "Maximum value for this slider"
+                        },
+                        "showValue": {
+                            "type": "boolean",
+                            "default": true,
+                            "description": "Whether to show the value of the slider when selected"
                         }
                     }
                 }
