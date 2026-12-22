@@ -706,7 +706,7 @@ namespace OWML.ModHelper.Menus.NewMenuSystem
 
 			if (menu._selectOnActivate == null)
 			{
-				menu._selectOnActivate = newButtonObj.GetComponent<Button>();
+				menu._selectOnActivate = newButton.GetComponent<Button>();
 			}
 
 			MenuUtilities.AddToLangController(menuOption._label);

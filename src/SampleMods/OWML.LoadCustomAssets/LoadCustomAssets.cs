@@ -70,7 +70,7 @@ namespace OWML.LoadCustomAssets
 
 		public override void OnSettingButtonClicked(string key)
 		{
-			if (key == "Close Game")
+			if (key == "closeGame")
 			{
 				Application.Quit();
 			}
