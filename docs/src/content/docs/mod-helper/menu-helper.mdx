@@ -256,7 +256,7 @@ public class MyCoolMod : ModBehaviour {
 
 ### AddSliderInput
 
-Adds a slider to the given menu, with the given minimum, maximum, and initial value. Returns an `IOWMLSliderElement`.
+Adds a slider to the given menu, with the given minimum, maximum, and initial value. By default, the slider shows its current value when selected, like the Field of View slider in the base game. You can set `showValue` to false to hide the value. Returns an `IOWMLSliderElement`.
 
 The slider splits the range into 11 positions and 10 equal steps. For example, a slider from 0 to 100 will go up or down by 10 at a time:
 
