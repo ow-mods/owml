@@ -16,6 +16,41 @@ namespace OWML.ModHelper.Menus.NewMenuSystem
 		private readonly IPopupMenuManager _popupMenuManager;
 		private readonly IMenuManager _menuManager;
 
+		//cache everything if object get ban then null so it redo
+		private TabbedSubMenu _gameplayMenu;
+		private TabbedSubMenu _inputMenu;
+		private Menu _graphicsMenu;
+		private Button _continueButton;
+		private SettingsMenuView _settingsView;
+
+		private TabbedSubMenu GameplayMenu => FindCached(ref _gameplayMenu, "GameplayMenu"); // when i want to crack a joke in the variable name but then i realise that my pr is gonna get rejected by 9 people at the same time
+		private TabbedSubMenu InputMenu => FindCached(ref _inputMenu, "InputMenu");
+		private Menu GraphicsMenu => FindCached(ref _graphicsMenu, "GraphicsMenu");
+		private Button ContinueButton => FindCached(ref _continueButton, "UIElement-ButtonContinue");
+
+		private SettingsMenuView SettingsView
+		{
+			get
+			{
+				if (_settingsView == null)
+				{
+					_settingsView = Resources.FindObjectsOfTypeAll<SettingsMenuView>().Single();
+				}
+
+				return _settingsView;
+			}
+		}
+
+		private static T FindCached<T>(ref T cache, string name) where T : Object
+		{
+			if (cache == null)
+			{
+				cache = Resources.FindObjectsOfTypeAll<T>().First(x => x.name == name);
+			}
+
+			return cache;
+		}
+
 		public OptionsMenuManager(IModConsole console, IModUnityEvents unityEvents, IPopupMenuManager popupMenuManager, IMenuManager menuManager)
 		{
 			_console = console;
@@ -26,7 +61,7 @@ namespace OWML.ModHelper.Menus.NewMenuSystem
 
 		public (Menu menu, TabButton button) CreateStandardTab(string name)
 		{
-			var existingMenu = Resources.FindObjectsOfTypeAll<Menu>().First(x => x.name == "GraphicsMenu").gameObject;
+			var existingMenu = GraphicsMenu.gameObject;
 
 			var newMenu = Object.Instantiate(existingMenu, existingMenu.transform.parent);
 			newMenu.transform.localScale = Vector3.one;
@@ -79,7 +114,7 @@ namespace OWML.ModHelper.Menus.NewMenuSystem
 
 		public (TabbedSubMenu menu, TabButton button) CreateTabWithSubTabs(string name)
 		{
-			var existingTabbedSubMenu = Resources.FindObjectsOfTypeAll<TabbedSubMenu>().Single(x => x.name == "GameplayMenu").gameObject;
+			var existingTabbedSubMenu = GameplayMenu.gameObject;
 
 			var newSubMenu = Object.Instantiate(existingTabbedSubMenu, existingTabbedSubMenu.transform.parent);
 			newSubMenu.transform.localScale = Vector3.one;
@@ -148,7 +183,7 @@ namespace OWML.ModHelper.Menus.NewMenuSystem
 			tempList.RemoveAll(x => x.tabButton == tabButton);
 			optionsMenu._tabSelectablePairs = tempList.ToArray();
 
-			var settingsMenuView = Resources.FindObjectsOfTypeAll<SettingsMenuView>().Single();
+			var settingsMenuView = SettingsView;
 
 			foreach (var item in tab._menuOptions)
 			{
@@ -161,7 +196,10 @@ namespace OWML.ModHelper.Menus.NewMenuSystem
 				{
 					settingsMenuView._listRebindableOptions = settingsMenuView._listRebindableOptions.Remove(rebindingElement);
 				}
-
+				if (item is OWMLTextEntryElement textEntry)
+				{
+					Object.Destroy(((OWMLPopupInputMenu)textEntry._popup).gameObject); // whoever wrote RemoveTab you forgor your popups
+				}
 				Object.Destroy(item.gameObject);
 			}
 
@@ -173,7 +211,7 @@ namespace OWML.ModHelper.Menus.NewMenuSystem
 
 		public (Menu subTabMenu, TabButton subTabButton) AddSubTab(TabbedSubMenu menu, string name)
 		{
-			var existingTabbedSubMenu = Resources.FindObjectsOfTypeAll<TabbedSubMenu>().Single(x => x.name == "GameplayMenu").gameObject;
+			var existingTabbedSubMenu = GameplayMenu.gameObject;
 
 			var existingSubMenu = existingTabbedSubMenu.GetComponent<TabbedSubMenu>()._subMenus[0].gameObject;
 			var existingSubMenuTabButton = existingTabbedSubMenu.GetComponent<TabbedSubMenu>()._tabSelectablePairs[0].tabButton.gameObject;
@@ -247,8 +285,7 @@ namespace OWML.ModHelper.Menus.NewMenuSystem
 
 		public IOWMLToggleElement AddCheckboxInput(Menu menu, string label, string tooltip, bool initialValue)
 		{
-			var existingCheckbox = Resources.FindObjectsOfTypeAll<TabbedSubMenu>()
-				.Single(x => x.name == "GameplayMenu").transform
+			var existingCheckbox = GameplayMenu.transform
 				.Find("MenuGameplayBasic/Scroll View/Viewport/Content/UIElement-InvertPlayerLook").gameObject;
 
 			var newCheckbox = Object.Instantiate(existingCheckbox, GetParentForAddedElements(menu));
@@ -293,8 +330,7 @@ namespace OWML.ModHelper.Menus.NewMenuSystem
 
 		public IOWMLTwoButtonToggleElement AddToggleInput(Menu menu, string label, string leftButtonString, string rightButtonString, string tooltip, bool initialValue)
 		{
-			var existingToggle = Resources.FindObjectsOfTypeAll<TabbedSubMenu>()
-				.Single(x => x.name == "InputMenu").transform
+			var existingToggle = InputMenu.transform
 				.Find("MenuGeneral/UIElement-ConfirmToggle").gameObject;
 
 			var script = existingToggle.GetComponent<TwoButtonToggleElement>();
@@ -349,8 +385,7 @@ namespace OWML.ModHelper.Menus.NewMenuSystem
 
 		public IOWMLOptionsSelectorElement AddSelectorInput(Menu menu, string label, string[] options, string tooltip, bool loopsAround, int initialValue)
 		{
-			var existingSelector = Resources.FindObjectsOfTypeAll<TabbedSubMenu>()
-				.Single(x => x.name == "GameplayMenu").transform
+			var existingSelector = GameplayMenu.transform
 				.Find("MenuGameplayBasic/Scroll View/Viewport/Content/UIElement-ControllerProfile").gameObject;
 
 			var newSelector = Object.Instantiate(existingSelector, GetParentForAddedElements(menu));
@@ -402,11 +437,9 @@ namespace OWML.ModHelper.Menus.NewMenuSystem
 
 		public IOWMLSliderElement AddSliderInput(Menu menu, string label, float lower, float upper, string tooltip, float initialValue, bool showValue)
 		{
-			var graphicsMenu = Resources.FindObjectsOfTypeAll<Menu>().Single(x => x.name == "GraphicsMenu").transform;
-			var gameplayMenu = Resources.FindObjectsOfTypeAll<TabbedSubMenu>().Single(x => x.name == "GameplayMenu").transform;
 			var existingSlider = showValue
-				? graphicsMenu.Find("Scroll View/Viewport/Content/UIElement-FOV").gameObject
-				: gameplayMenu.Find("MenuGameplayBasic/Scroll View/Viewport/Content/UIElement-LookSensitivity").gameObject;
+				? GraphicsMenu.transform.Find("Scroll View/Viewport/Content/UIElement-FOV").gameObject
+				: GameplayMenu.transform.Find("MenuGameplayBasic/Scroll View/Viewport/Content/UIElement-LookSensitivity").gameObject;
 
 			var newSlider = Object.Instantiate(existingSlider, GetParentForAddedElements(menu));
 			newSlider.transform.localPosition = Vector3.zero;
@@ -462,8 +495,7 @@ namespace OWML.ModHelper.Menus.NewMenuSystem
 				return separatorObj;
 			}
 
-			var dotsSprite = Resources.FindObjectsOfTypeAll<TabbedSubMenu>()
-				.Single(x => x.name == "GameplayMenu").transform
+			var dotsSprite = GameplayMenu.transform
 				.Find("MenuGameplayBasic/Scroll View/Viewport/Content")
 				.Find("UIElement-ControllerProfile")
 				.Find("HorizontalLayoutGroup")
@@ -508,8 +540,7 @@ namespace OWML.ModHelper.Menus.NewMenuSystem
 			layoutElement.minHeight = 70;
 			layoutElement.flexibleWidth = 1;
 
-			var existingHorizLayout = Resources.FindObjectsOfTypeAll<Menu>()
-				.Single(x => x.name == "GraphicsMenu").transform
+			var existingHorizLayout = GraphicsMenu.transform
 				.Find("Scroll View")
 				.Find("Viewport")
 				.Find("Content")
@@ -561,7 +592,7 @@ namespace OWML.ModHelper.Menus.NewMenuSystem
 			Object.Destroy(controlBlock.Find("OptionSelectorBG").gameObject);
 			Object.Destroy(controlBlock.Find("HorizontalLayoutGroup").gameObject);
 
-			var existingButton = Resources.FindObjectsOfTypeAll<Button>().First(x => x.name == "UIElement-ButtonContinue");
+			var existingButton = ContinueButton;
 
 			var newButtonObj = Object.Instantiate(existingButton, controlBlock);
 			newButtonObj.transform.localPosition = Vector3.zero;
@@ -609,8 +640,7 @@ namespace OWML.ModHelper.Menus.NewMenuSystem
 			layoutElement.minHeight = 70;
 			layoutElement.flexibleWidth = 1;
 
-			var existingHorizLayout = Resources.FindObjectsOfTypeAll<Menu>()
-				.Single(x => x.name == "GraphicsMenu").transform
+			var existingHorizLayout = GraphicsMenu.transform
 				.Find("Scroll View")
 				.Find("Viewport")
 				.Find("Content")
@@ -645,7 +675,7 @@ namespace OWML.ModHelper.Menus.NewMenuSystem
 			Object.Destroy(controlBlock.Find("OptionSelectorBG").gameObject);
 			Object.Destroy(controlBlock.Find("HorizontalLayoutGroup").gameObject);
 
-			var existingButton = Resources.FindObjectsOfTypeAll<Button>().First(x => x.name == "UIElement-ButtonContinue").gameObject;
+			var existingButton = ContinueButton.gameObject;
 
 			var newButton = Object.Instantiate(existingButton, controlBlock);
 			newButton.transform.localScale = Vector3.one;
@@ -815,8 +845,7 @@ namespace OWML.ModHelper.Menus.NewMenuSystem
 		{
 			_console.WriteLine($"Creating rebinding label:{label} tooltip:{tooltip} id:{id}", MessageType.Debug);
 
-			var existingRebinding = Resources.FindObjectsOfTypeAll<TabbedSubMenu>()
-				.Single(x => x.name == "InputMenu").transform
+			var existingRebinding = InputMenu.transform
 				.Find("MenuGeneral")
 				.Find("UIElement-Pause").gameObject;
 
@@ -834,10 +863,9 @@ namespace OWML.ModHelper.Menus.NewMenuSystem
 			rebindingElement._tooltipTextType = UITextType.None;
 			rebindingElement._overrideTooltipText = tooltip;
 
-			var settingsMenuView = Resources.FindObjectsOfTypeAll<SettingsMenuView>().Single();
+			var settingsMenuView = SettingsView;
 			settingsMenuView._listRebindableOptions = settingsMenuView._listRebindableOptions.Add(rebindingElement);
-			settingsMenuView._model.InitializeInputRebindables(settingsMenuView._listRebindableOptions);
-
+			settingsMenuView._model.InitializeInputRebindables(new[] { rebindingElement }); // much better and faster
 			menu._menuOptions = menu._menuOptions.Add(rebindingElement);
 
 			if (menu._selectOnActivate == null)

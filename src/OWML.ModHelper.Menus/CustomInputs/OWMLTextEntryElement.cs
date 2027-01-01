@@ -10,7 +10,7 @@ namespace OWML.ModHelper.Menus.CustomInputs
 
 		public bool IsNumeric;
 
-		private IOWMLPopupInputMenu _popup;
+		internal IOWMLPopupInputMenu _popup; // internal so its neighbor 2 streets away can run remove the popup
 
 		internal void RegisterPopup(IOWMLPopupInputMenu popup)
 		{
