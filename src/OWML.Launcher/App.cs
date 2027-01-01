@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using OWML.Common;
 using OWML.Utils;
 
@@ -140,6 +141,8 @@ namespace OWML.Launcher
 		{
 			_writer.WriteLine($"Executing patcher for {modData.Manifest.UniqueName} v{modData.Manifest.Version}", MessageType.Message);
 
+			RemoveMarkOfTheWeb(modData.Manifest.PatcherPath);
+
 			var domain = AppDomain.CreateDomain(
 				$"{modData.Manifest.UniqueName}.Patcher",
 				AppDomain.CurrentDomain.Evidence,
@@ -160,6 +163,37 @@ namespace OWML.Launcher
 				AppDomain.Unload(domain);
 			}
 		}
+
+		// Files downloaded manually via browser on Windows can have the evil "Mark Of The Web".
+		// Usually ok for actual exes since user just has to confirm they do indeed wanna run it,
+		// but for prepatcher dll it will just fail with no clear way to override it (gotta go into properties and shit).
+		// This removes mr Mark which is hopefully ok to do.
+		private void RemoveMarkOfTheWeb(string path)
+		{
+			if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows) || !File.Exists(path))
+			{
+				return;
+			}
+
+			try
+			{
+				if (!DeleteFile(path + ":Zone.Identifier"))
+				{
+					var error = Marshal.GetLastWin32Error();
+					if (error != 2)
+					{
+						throw new Exception(error.ToString());
+					}
+				}
+			}
+			catch (Exception ex)
+			{
+				_writer.WriteLine($"Failed to remove mark of the web from {path}: {ex.Message}", MessageType.Warning);
+			}
+		}
+
+		[DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+		private static extern bool DeleteFile(string path);
 
 		private void StartGame()
 		{
