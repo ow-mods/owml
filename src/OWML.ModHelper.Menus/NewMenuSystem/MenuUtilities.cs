@@ -6,23 +6,20 @@ namespace OWML.ModHelper.Menus.NewMenuSystem
 {
 	internal static class MenuUtilities
 	{
+		private static FontAndLanguageController _controller; // cache cache cache cache
+
 		internal static void AddToLangController(Text textComponent)
 		{
-			var controllers = Resources.FindObjectsOfTypeAll<FontAndLanguageController>();
-
-			if (controllers.Length == 0)
+			if (_controller == null || !_controller.isActiveAndEnabled)
 			{
-				return;
+				_controller = Resources.FindObjectsOfTypeAll<FontAndLanguageController>()
+					.FirstOrDefault(x => x.isActiveAndEnabled);
 			}
 
-			var controller = controllers.FirstOrDefault(x => x.isActiveAndEnabled);
-
-			if (controller == null)
+			if (_controller != null)
 			{
-				return;
+				_controller.AddTextElement(textComponent, false);
 			}
-
-			controller.AddTextElement(textComponent, false);
 		}
 	}
 }
