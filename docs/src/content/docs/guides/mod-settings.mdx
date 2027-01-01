@@ -125,6 +125,8 @@ The `min` and `max` properties determine the range of the slider. The range is s
 
 You can work out the step size using `(max - min) / 10`. If the initial value falls between two steps, it gets rounded to the nearest one when the slider is opened and saved to the config. In this example, the default value of 1 becomes 0.
 
+By default, the slider shows its current value when selected, like the Field of View slider in the base game. If you don't want the value to be shown, set `showValue` to `false`.
+
 ### Toggle
 
 Toggles let the player change a boolean value. By default, they are shown as a checkbox:

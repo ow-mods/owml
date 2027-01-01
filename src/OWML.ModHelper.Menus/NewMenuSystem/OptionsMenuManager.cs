@@ -432,10 +432,14 @@ namespace OWML.ModHelper.Menus.NewMenuSystem
 			return newScript;
 		}
 
-		public IOWMLSliderElement AddSliderInput(Menu menu, string label, float lower, float upper, string tooltip, float initialValue)
+		public IOWMLSliderElement AddSliderInput(Menu menu, string label, float lower, float upper, string tooltip, float initialValue) =>
+			AddSliderInput(menu, label, lower, upper, tooltip, initialValue, true);
+
+		public IOWMLSliderElement AddSliderInput(Menu menu, string label, float lower, float upper, string tooltip, float initialValue, bool showValue)
 		{
-			var existingSlider = GameplayMenu.transform
-				.Find("MenuGameplayBasic/Scroll View/Viewport/Content/UIElement-LookSensitivity").gameObject;
+			var existingSlider = showValue
+				? GraphicsMenu.transform.Find("Scroll View/Viewport/Content/UIElement-FOV").gameObject
+				: GameplayMenu.transform.Find("MenuGameplayBasic/Scroll View/Viewport/Content/UIElement-LookSensitivity").gameObject;
 
 			var newSlider = Object.Instantiate(existingSlider, GetParentForAddedElements(menu));
 			newSlider.transform.localPosition = Vector3.zero;
@@ -450,6 +454,7 @@ namespace OWML.ModHelper.Menus.NewMenuSystem
 			newScript._label = oldScript._label;
 			newScript._label.text = label;
 			newScript._overrideTooltipText = tooltip;
+			newScript._secondaryTextField = showValue ? oldScript.GetSecondaryTextField() : null;
 
 			_unityEvents.FireOnNextUpdate(() => newScript.Initialize(initialValue, lower, upper));
 
@@ -467,6 +472,10 @@ namespace OWML.ModHelper.Menus.NewMenuSystem
 			labelBlock.preferredWidth = -1;
 
 			MenuUtilities.AddToLangController(newScript._label);
+			if (newScript._secondaryTextField != null)
+			{
+				MenuUtilities.AddToLangController(newScript._secondaryTextField);
+			}
 
 			return newScript;
 		}

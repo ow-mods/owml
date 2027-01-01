@@ -388,7 +388,8 @@ namespace OWML.ModHelper.Menus.NewMenuSystem
 					var currentSliderValue = mod.ModHelper.Config.GetSettingsValue<float>(name);
 					var lower = settingObject["min"].ToObject<float>();
 					var upper = settingObject["max"].ToObject<float>();
-					var settingSlider = OptionsMenuManager.AddSliderInput(newModTab, label, lower, upper, tooltip, currentSliderValue);
+					var showValue = settingObject["showValue"]?.ToObject<bool>() ?? true;
+					var settingSlider = OptionsMenuManager.AddSliderInput(newModTab, label, lower, upper, tooltip, currentSliderValue, showValue);
 					settingSlider.ModSettingKey = name;
 					settingSlider.OnValueChanged += (float newValue) =>
 					{
