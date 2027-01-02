@@ -31,7 +31,7 @@ Manual install:
 - If using Outer Wilds Mod Manager, first refer to it's uninstall guide.
 - If not, delete OWML folder.
 - Verify integrity of game files - OWML edits the game code to load itself, so verification is needed to remove the changes.
-  - Steam : Right click on game > Properties > Local files > Verify integrity of game files
+  - Steam : Right click on game > Properties > Installed Files > [Verify integrity of game files](https://steamvaults.org/blog/steam-verify-game-files-before-reinstall#how-to-verify)
   - Epic : Three dots next to game > Verify
 
 If you want to keep mod data intact but still play without mods, verifying the game files is enough. Just make sure to run the game through Steam/Epic, *not* OWML.Launcher.exe.
